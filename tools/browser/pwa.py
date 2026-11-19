@@ -84,8 +84,12 @@ def main():
         }""")
         check("a cache exists", cached["count"] > 0, str(cached.get("keys")))
         check("cache holds the whole shell", cached["count"] >= 20, str(cached["count"]) + " entries")
-        for need in ["/index.html", "/style.css", "/js/main.js", "/js/engine.js", "/js/config.js"]:
-            check("cached " + need, need in cached.get("urls", []))
+        # Paths are relative to wherever the app is mounted (GitHub Pages
+        # serves it under a subpath), so match on the suffix, not the root.
+        cached_urls = cached.get("urls", [])
+        for need in ["index.html", "style.css", "js/main.js", "js/engine.js", "js/config.js"]:
+            check("cached " + need,
+                  any(u.endswith("/" + need) for u in cached_urls))
 
         # ---- 4. offline play ----
         page.screenshot(path=os.path.join(SHOTS, "pwa-title.png"))

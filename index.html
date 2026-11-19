@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>The Narrow Path: Stand Firm in the Storm</title>
+<meta name="description" content="A 2D isometric spiritual journey and discernment strategy game grounded in Matthew 7:13-14, Matthew 25:1-13 and 2 Timothy 4:3-4." />
+<meta name="theme-color" content="#0b1120" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="style.css" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b1120'/%3E%3Cpath d='M32 8c6 10 14 14 14 24a14 14 0 0 1-28 0c0-10 8-14 14-24z' fill='%23ffd98a'/%3E%3Cpath d='M32 24v26' stroke='%230b1120' stroke-width='3'/%3E%3C/svg%3E" />
+</head>
+<body>
+<div id="app" class="app">
+
+  <canvas id="world" aria-label="Isometric pilgrim road" role="img"></canvas>
+
+  <!-- ================= HUD ================= -->
+  <header class="hud" id="hud">
+    <div class="hud-left">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">✦</span>
+        <div class="brand-text">
+          <h1>The Narrow Path</h1>
+          <p>Stand Firm in the Storm</p>
+        </div>
+      </div>
+      <div class="season-chip" id="seasonChip">
+        <span class="dot" id="seasonDot"></span>
+        <span id="seasonName">Season of Peace</span>
+        <span class="milestone" id="milestoneLabel">Milestone 1 / 30</span>
+      </div>
+    </div>
+
+    <div class="hud-right">
+      <div class="controls" role="group" aria-label="Game controls">
+        <button id="btnPause" class="ctl" title="Pause (P)" aria-pressed="false">❚❚</button>
+        <button id="btnSpeed" class="ctl ctl-wide" title="Speed (F)">1×</button>
+        <button id="btnJournal" class="ctl" title="Pilgrim Journal (J)">✎</button>
+        <button id="btnHelp" class="ctl" title="How to play (H)">?</button>
+        <button id="btnMute" class="ctl" title="Sound (M)" aria-pressed="false">🔊</button>
+        <button id="btnSave" class="ctl" title="Save (S)">⭳</button>
+        <button id="btnRestart" class="ctl ctl-danger" title="Start a new pilgrimage">↺</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ================= Meters ================= -->
+  <section class="meters" id="meters" aria-label="Spiritual meters">
+    <div class="meter" data-meter="oil">
+      <div class="meter-head"><span class="meter-name">Lamp Oil</span><span class="meter-val" id="valOil">64</span></div>
+      <div class="track"><div class="fill" id="fillOil"></div><div class="low-mark" title="Low oil"></div></div>
+      <div class="meter-sub">Devotion &amp; intimacy</div>
+    </div>
+    <div class="meter" data-meter="truth">
+      <div class="meter-head"><span class="meter-name">Truth &amp; Discernment</span><span class="meter-val" id="valTruth">28</span></div>
+      <div class="track"><div class="fill" id="fillTruth"></div></div>
+      <div class="meter-sub">Word-rootedness</div>
+    </div>
+    <div class="meter" data-meter="endurance">
+      <div class="meter-head"><span class="meter-name">Steadfastness</span><span class="meter-val" id="valEndurance">42</span></div>
+      <div class="track"><div class="fill" id="fillEndurance"></div></div>
+      <div class="meter-sub">Endurance under trial</div>
+    </div>
+    <div class="meter" data-meter="fellowship">
+      <div class="meter-head"><span class="meter-name">Fellowship</span><span class="meter-val" id="valFellowship">30</span></div>
+      <div class="track"><div class="fill" id="fillFellowship"></div></div>
+      <div class="meter-sub">Unity with believers</div>
+    </div>
+    <div class="meter meter-risk" data-meter="compromise">
+      <div class="meter-head"><span class="meter-name">Compromise</span><span class="meter-val" id="valCompromise">0</span></div>
+      <div class="track"><div class="fill" id="fillCompromise"></div></div>
+      <div class="meter-sub">Lukewarmness risk</div>
+    </div>
+  </section>
+
+  <!-- ================= Story / decision dock ================= -->
+  <section class="dock" id="dock" aria-live="polite">
+    <div class="dock-inner">
+      <div class="dock-head">
+        <div>
+          <span class="node-type" id="nodeType">Narrow Gate</span>
+          <h2 id="nodeTitle">The Narrow Gate</h2>
+        </div>
+        <div class="focus-box" id="focusBox">
+          <span class="focus-label">Focus</span>
+          <div class="focus-pips" id="focusPips"></div>
+        </div>
+      </div>
+      <p class="node-text" id="nodeText">You pass through the narrow gate. Few find it, and the road ahead is long.</p>
+      <p class="node-ref" id="nodeRef">Matthew 7:13-14</p>
+
+      <div class="action-grid" id="actionGrid"></div>
+
+      <div class="dock-foot">
+        <div class="storm-badge" id="stormBadge" hidden>
+          <span class="bolt">⚡</span><span id="stormText">Storm</span>
+        </div>
+        <button class="btn-primary" id="btnTravel">
+          <span id="travelLabel">Walk on</span>
+          <span class="btn-sub" id="travelSub">next milestone →</span>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= Popups ================= -->
+  <div class="popups" id="popups" aria-hidden="true"></div>
+
+  <!-- ================= Verse ticker ================= -->
+  <div class="verse-ticker" id="verseTicker"><span id="verseText"></span></div>
+
+  <!-- ================= Modal ================= -->
+  <div class="modal-root" id="modalRoot" hidden>
+    <div class="modal-backdrop" id="modalBackdrop"></div>
+    <div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <button class="modal-close" id="modalClose" aria-label="Close">✕</button>
+      <div class="modal-body" id="modalBody"></div>
+    </div>
+  </div>
+
+  <!-- ================= Title screen ================= -->
+  <div class="screen title-screen" id="titleScreen">
+    <div class="title-glow"></div>
+    <div class="title-inner">
+      <p class="eyebrow">A spiritual journey &amp; discernment game</p>
+      <h1 class="title-main">The Narrow Path</h1>
+      <h2 class="title-sub">Stand Firm in the Storm</h2>
+      <p class="title-verse">“Enter by the narrow gate. For the gate is wide and the way is easy that leads to destruction… For the gate is narrow and the way is hard that leads to life.” <span>— Matthew 7:13-14</span></p>
+      <div class="title-actions">
+        <button class="btn-primary btn-lg" id="btnStart">Begin the Pilgrimage</button>
+        <button class="btn-ghost btn-lg" id="btnContinue" hidden>Continue Saved Journey</button>
+      </div>
+      <ul class="title-hints">
+        <li><b>Keep oil in your lamp.</b> Devotion drains with every step and burns fast in storms.</li>
+        <li><b>Root yourself in the Word.</b> Discernment is what lets you see the counterfeit before you accept it.</li>
+        <li><b>Do not walk alone.</b> Fellowship slows the fatigue and gives you room to carry others.</li>
+      </ul>
+      <p class="title-foot">Keyboard: <kbd>Space</kbd> continue · <kbd>1</kbd>–<kbd>4</kbd> choose · <kbd>P</kbd> pause · <kbd>J</kbd> journal · <kbd>H</kbd> help</p>
+    </div>
+  </div>
+
+</div>
+
+<script src="js/config.js"></script>
+<script src="js/state.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/renderer.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,5 @@
+node_modules/
+__pycache__/
+*.pyc
+tools/browser/shots/
+.DS_Store

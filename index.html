@@ -6,9 +6,17 @@
 <title>The Narrow Path: Stand Firm in the Storm</title>
 <meta name="description" content="A 2D isometric spiritual journey and discernment strategy game grounded in Matthew 7:13-14, Matthew 25:1-13 and 2 Timothy 4:3-4." />
 <meta name="theme-color" content="#0b1120" />
-<link rel="preconnect" href="https://fonts.googleapis.com" />
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<link rel="manifest" href="manifest.webmanifest" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="Narrow Path" />
+<meta name="application-name" content="Narrow Path" />
+<meta name="color-scheme" content="dark" />
+<link rel="apple-touch-icon" href="assets/icons/icon-180.png" />
+<link rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32.png" />
+<link rel="icon" type="image/png" sizes="192x192" href="assets/icons/icon-192.png" />
+<link rel="stylesheet" href="assets/fonts/fonts.css" />
 <link rel="stylesheet" href="style.css" />
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b1120'/%3E%3Cpath d='M32 8c6 10 14 14 14 24a14 14 0 0 1-28 0c0-10 8-14 14-24z' fill='%23ffd98a'/%3E%3Cpath d='M32 24v26' stroke='%230b1120' stroke-width='3'/%3E%3C/svg%3E" />
 </head>
@@ -132,7 +140,11 @@
       <div class="title-actions">
         <button class="btn-primary btn-lg" id="btnStart">Begin the Pilgrimage</button>
         <button class="btn-ghost btn-lg" id="btnContinue" hidden>Continue Saved Journey</button>
+        <button class="btn-ghost btn-lg" id="btnInstall" hidden>
+          <span class="install-glyph" aria-hidden="true">⭳</span> Install App
+        </button>
       </div>
+      <p class="install-note" id="installNote" hidden></p>
       <ul class="title-hints">
         <li><b>Keep oil in your lamp.</b> Devotion drains with every step and burns fast in storms.</li>
         <li><b>Root yourself in the Word.</b> Discernment is what lets you see the counterfeit before you accept it.</li>

@@ -1,0 +1,74 @@
+name: Build release artifacts
+
+# Packages the desktop, mobile and source builds and attaches them to the
+# release whenever a v* tag is pushed. The zips are built from the committed
+# source, so an artifact can always be traced back to a tag.
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version label for the artifacts (e.g. 1.1.0)'
+        required: true
+        default: '1.1.0'
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Run logic tests
+        run: node tools/test.js
+
+      - name: Verify balance still holds
+        run: node tools/sim.js
+
+      - name: Regenerate icons
+        run: python3 tools/make_icons.py
+
+      - name: Build artifacts
+        id: build
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            VERSION="${{ github.event.inputs.version }}"
+          else
+            VERSION="${GITHUB_REF_NAME#v}"
+          fi
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          python3 tools/package.py "$VERSION"
+          ls -la dist/
+
+      - name: Confirm icons are reproducible
+        run: |
+          # The committed icons must match what the script produces, otherwise
+          # the repo has drifted from its own build step.
+          if ! git diff --quiet -- assets/icons; then
+            echo "::error::assets/icons is out of date - run python3 tools/make_icons.py and commit"
+            git diff --stat -- assets/icons
+            exit 1
+          fi
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: narrow-path-${{ steps.build.outputs.version }}
+          path: dist/*.zip
+          retention-days: 30
+
+      - name: Attach to release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*.zip
+          fail_on_unmatched_files: true

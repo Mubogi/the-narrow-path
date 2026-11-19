@@ -297,10 +297,104 @@
     }
   });
 
+  /* ---------- installable app ---------- */
+  /* The browser fires beforeinstallprompt when the app qualifies; we hold the
+   * event so the title screen can offer a single, deliberate Install button
+   * instead of whatever banner the browser would show. */
+  let deferredPrompt = null;
+
+  function isStandalone() {
+    return (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) ||
+      window.navigator.standalone === true;
+  }
+
+  function isIOS() {
+    return /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+      (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  }
+
+  function showInstallUI() {
+    const btn = document.getElementById('btnInstall');
+    const note = document.getElementById('installNote');
+    if (!btn || isStandalone()) return;
+
+    if (deferredPrompt) {
+      btn.hidden = false;
+      if (note) {
+        note.hidden = false;
+        note.textContent = 'Install to your device for offline play and a full-screen window.';
+      }
+    } else if (isIOS()) {
+      // iOS has no install prompt API; give the manual path instead.
+      btn.hidden = true;
+      if (note) {
+        note.hidden = false;
+        note.innerHTML = 'Install on iPhone or iPad: tap <b>Share</b> then <b>Add to Home Screen</b>.';
+      }
+    }
+  }
+
+  window.addEventListener('beforeinstallprompt', function (ev) {
+    ev.preventDefault();
+    deferredPrompt = ev;
+    showInstallUI();
+  });
+
+  window.addEventListener('appinstalled', function () {
+    deferredPrompt = null;
+    const btn = document.getElementById('btnInstall');
+    const note = document.getElementById('installNote');
+    if (btn) btn.hidden = true;
+    if (note) {
+      note.hidden = false;
+      note.textContent = 'Installed. The Narrow Path now opens without a browser.';
+    }
+    if (window.NP_APP && window.NP_APP.audio) window.NP_APP.audio.play('correct');
+  });
+
+  const installBtn = document.getElementById('btnInstall');
+  if (installBtn) {
+    installBtn.addEventListener('click', function () {
+      if (!deferredPrompt) return;
+      deferredPrompt.prompt();
+      deferredPrompt.userChoice.then(function (choice) {
+        if (choice.outcome === 'accepted') installBtn.hidden = true;
+        deferredPrompt = null;
+      });
+    });
+  }
+
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('sw.js').then(function (reg) {
+        // A waiting worker means a new build shipped; activate it on next load.
+        if (reg.waiting && reg.waiting.postMessage) reg.waiting.postMessage('skip-waiting');
+      }).catch(function () { /* offline support is optional */ });
+    });
+  }
+
+  /* Manifest shortcuts and deep links: ?resume=1 opens the saved run,
+   * ?help=1 opens the rules. */
+  function handleLaunchQuery() {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('help') === '1') {
+      ui.showTitle(S.hasSave());
+      ui.showHelp();
+      return true;
+    }
+    if (params.get('resume') === '1' && S.hasSave()) {
+      beginRun(false);
+      return true;
+    }
+    return false;
+  }
+
   /* ---------- boot ---------- */
   renderer.resize();
   syncViewport();
-  ui.showTitle(S.hasSave());
+  const launched = handleLaunchQuery();
+  if (!launched) ui.showTitle(S.hasSave());
+  showInstallUI();
   requestAnimationFrame(frame);
   window.NP_APP = { engine: engine, ui: ui, renderer: renderer, audio: audio, begin: beginRun };
 })();

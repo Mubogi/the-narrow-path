@@ -610,6 +610,14 @@
       nodeWorld: nodeWorld,
       toScreen: toScreen,
       getSize: function () { return { w: W, h: H }; },
+      // Screen-space position of the pilgrim, so layout tests can assert it
+      // is not drawn underneath the dock.
+      pilgrimScreenPos: function (state) {
+        if (!state) return null;
+        const p = nodeWorld(state.nodeIndex);
+        const s = toScreen(p.x, p.y);
+        return { x: s.x, y: s.y };
+      },
     };
   }
 

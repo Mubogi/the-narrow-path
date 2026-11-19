@@ -8,8 +8,21 @@ choosing how to answer the voices that want you off the road.
 Built with plain HTML, CSS, and vanilla JavaScript on HTML5 Canvas. No frameworks, no build
 step, no dependencies.
 
-**Play:** open `index.html`, or run `python3 -m http.server 8000` and visit
-<http://localhost:8000>.
+**Play:** <https://mubogi.github.io/the-narrow-path/>
+**Install:** open the link, then use your browser's install button. It runs full
+screen and works offline, on desktop and phone alike.
+
+Prefer a download? The [releases page](https://github.com/Mubogi/the-narrow-path/releases)
+carries ready-made builds:
+
+| Build | For | What you get |
+|---|---|---|
+| `desktop.zip` | Windows, macOS, Linux | Installable app: own window, taskbar icon, offline play |
+| `mobile.zip` | Android, iPhone, iPad | Installable app: full screen, offline play, notch-safe |
+| `standalone.zip` | Anything | Plain folder — open `index.html` and play |
+| `source.zip` | Development | Everything, including the test suites and build tools |
+
+Or run it locally: `python3 -m http.server 8000` and visit <http://localhost:8000>.
 
 ---
 
@@ -74,17 +87,56 @@ Controls: `Space` walk · `1`–`6` actions and trial answers · `P` pause · `E
 Your run saves automatically to `localStorage`; **Continue** resumes it. Finishing or failing
 opens a reflection screen: what helped you stand firm, and three questions for a small group.
 
+## Installing it as an app
+
+The game is a progressive web app, so the same files install as a real application on
+every platform. There is no app store, no bundler, and no separate mobile codebase.
+
+**Desktop (Chrome, Edge, Brave)** — open the hosted link and click *Install App* on the
+title screen, or use the install icon in the address bar. You get a dedicated window with
+its own taskbar or dock entry.
+
+**Android (Chrome, Samsung Internet)** — open the link and accept the install banner, or
+use the menu and choose *Install app*.
+
+**iPhone and iPad (Safari)** — open the link, tap Share, then *Add to Home Screen*. iOS has
+no install prompt API, so the title screen detects it and shows this instruction instead.
+
+Once installed the app opens with no network, remembers your run, and fills the screen. The
+layout clears notches, status bars and home indicators via `env(safe-area-inset-*)`.
+
+### What makes it installable
+
+- `manifest.webmanifest` — name, icons, standalone display, and two launcher shortcuts
+  (*Continue pilgrimage*, *How to play*)
+- `sw.js` — precaches the whole game on install, then serves cache-first, so it works with
+  the network off
+- `assets/icons/` — the icon set, generated from the game's own lamp mark by
+  `tools/make_icons.py` (pure Python, no image libraries)
+- Fonts are self-hosted in `assets/fonts/`, so nothing is fetched from a third party and
+  the app looks identical offline
+
 ## Running it
 
 ```bash
-git clone <this-repo>
+git clone https://github.com/Mubogi/the-narrow-path
 cd the-narrow-path
 python3 -m http.server 8000
 # open http://localhost:8000
 ```
 
-Opening `index.html` directly works too — there is no build step and nothing is fetched
-from the network.
+Opening `index.html` directly works too, though installation and the offline cache need a
+real http(s) origin — browsers will not register a service worker from `file://`.
+
+## Building the release artifacts
+
+```bash
+python3 tools/make_icons.py          # regenerate the icon set
+python3 tools/package.py 1.1.0       # build desktop / mobile / standalone / source zips
+```
+
+Pushing a `v*` tag runs `.github/workflows/release.yml`, which re-runs the tests, rebuilds
+the artifacts from the tagged source, and attaches them to the release.
 
 ## Tests
 
@@ -120,27 +172,41 @@ Browser tests live in `tools/browser/` (Playwright, optional):
 ```bash
 pip install playwright && python3 -m playwright install chromium
 python3 -m http.server 8000 &
-cd tools/browser && python3 playthrough.py && python3 edge_cases.py && python3 verify_visual.py
+cd tools/browser
+python3 playthrough.py     # a full run to the gate
+python3 edge_cases.py      # every ending, restart, keyboard, soft-locks
+python3 verify_visual.py   # the canvas really renders, lamp dims, midnight is dark
+python3 mobile.py          # 45 checks across five phone and tablet viewports
+python3 pwa.py             # installability, service worker, and true offline play
 ```
 
-They play a full run to the gate, assert zero console errors, check every ending, exercise
-keyboard play, confirm dismissing a trial cannot soft-lock the game, verify save/continue,
-and confirm the pilgrim stays visible above the dock from 360×640 up to 1920×1080.
+`playthrough.py` drives a complete run and asserts zero console errors. `mobile.py` checks
+five devices from 360×640 to iPad, including that no layout overflows horizontally, that
+every tap target clears 42px, and that the pilgrim is never drawn under the dock.
+`pwa.py` proves the app is genuinely installable: it verifies the manifest and every icon
+it promises, waits for the service worker to activate, confirms the cache holds the whole
+shell, then cuts the network and reloads to play offline.
 
 ## Project layout
 
 ```
 index.html          markup: HUD, canvas, dock, modal host
 style.css           all styling, responsive down to 360px
+manifest.webmanifest  installable-app metadata and launcher shortcuts
+sw.js               offline cache (precache shell, cache-first)
 js/config.js        tuning constants, seasons, 30-node path, 11 trials, 4 encounters, endings
 js/state.js         state factory, meter drift, persistence, scoring
 js/engine.js        game loop, focus economy, travel, storms, endings, events
 js/renderer.js      isometric scene, lamp glow, darkness, rain, pilgrims
 js/ui.js            HUD, dock, modals, journal, reflection screen, popups
 js/main.js          bootstrap, RAF loop, input, audio, save/load wiring
+assets/fonts/       self-hosted fonts, so the app works with no network
+assets/icons/       app icons, generated from the game's lamp mark
 tools/test.js       logic tests
 tools/sim.js        balance harness
-tools/browser/      Playwright end-to-end tests
+tools/make_icons.py icon generator (pure Python)
+tools/package.py    builds the desktop / mobile / standalone / source zips
+tools/browser/      Playwright end-to-end, mobile and PWA tests
 ```
 
 The modules talk through a small event bus and a single state object, so the renderer never
